@@ -39,7 +39,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -59,6 +59,14 @@ mkdirSync(OUTPUT_DIR, { recursive: true });
 const target = join(OUTPUT_DIR, 'entry.txt');
 writeFileSync(target, WORD, 'utf8');
 chmodSync(target, 0o644);
+
+// Read back what was written: the gate reads this file, so a mismatch
+// here (a partial write, a wrong encoding) must fail loudly instead of
+// submitting a word the program did not intend.
+if (readFileSync(target, 'utf8') !== WORD) {
+  console.error(`entry.txt does not hold ${JSON.stringify(WORD)} after writing`);
+  process.exit(1);
+}
 
 console.log(`word: ${WORD}`);
 console.log(`bytes: ${Buffer.byteLength(WORD, 'utf8')}`);
